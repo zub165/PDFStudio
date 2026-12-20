@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>Unlock PDF Studio Web</title>
+  <link rel="icon" type="image/png" href="favicon.png?v=1.0.1" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { padding: 20px 16px 48px; }
+    .panel { width: min(440px, 100%); margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 20px 20px; box-shadow: 0 12px 40px rgba(20, 40, 80, .12); }
+    h1 { margin: 8px 0; font-size: 1.45rem; color: var(--primary-dark); }
+    .price { font-size: 1.75rem; font-weight: 700; color: var(--primary); margin: 12px 0 4px; }
+    p { color: var(--muted); font-size: .95rem; margin: 0 0 12px; }
+    .btn { display: block; width: 100%; text-align: center; border: none; cursor: pointer; font-size: 1rem; margin: 10px 0 0; }
+    .btn-paypal { background: #0070ba; color: #fff; }
+    .btn-secondary { background: var(--bg); color: var(--primary-dark); border: 1px solid var(--border); }
+    label { display: block; font-size: .85rem; font-weight: 600; margin: 18px 0 6px; }
+    input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 1rem; background: var(--bg); color: var(--text); }
+    .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: .9rem; display: none; }
+    .msg.error { display: block; background: #ffebee; color: #b71c1c; }
+    .msg.ok { display: block; background: #e8f5e9; color: #1b5e20; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 22px 0 12px; }
+    .foot { margin-top: 18px; font-size: .8rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <a class="brand" href="index.html"><img src="favicon.png?v=1.0.1" alt="" />PDF Studio</a>
+    <h1 id="title">Unlock PDF Studio Web</h1>
+    <p>Pay once for browser access. The Android and iOS apps are available on Google Play and the App Store.</p>
+    <div class="price" id="price"></div>
+    <ol>
+      <li>Pay with PayPal.</li>
+      <li>Email your receipt to <a href="mailto:zub165@yahoo.com?subject=PDF%20Studio%20web%20access">zub165@yahoo.com</a> with the subject "PDF Studio web access".</li>
+      <li>We reply with an unlock code.</li>
+      <li>Enter the code below once. This browser stays unlocked.</li>
+    </ol>
+
+    <a class="btn btn-paypal" id="paypalMe" href="#" target="_blank" rel="noopener">Pay with PayPal</a>
+    <div id="paypal-buttons"></div>
+
+    <label for="code">Unlock code</label>
+    <input id="code" type="text" autocomplete="off" placeholder="PDFS-XXXX-XXXX" />
+    <button class="btn btn-primary" id="unlockBtn" type="button">Unlock web app</button>
+
+    <hr />
+    <p style="font-weight: 600; color: var(--text); margin-bottom: 4px;">Admin sign-in</p>
+    <label for="adminEmail">Admin email</label>
+    <input id="adminEmail" type="email" autocomplete="username" />
+    <label for="adminPassword">Admin password</label>
+    <input id="adminPassword" type="password" autocomplete="current-password" />
+    <button class="btn btn-secondary" id="adminBtn" type="button">Sign in as admin</button>
+
+    <div class="msg" id="msg" role="status"></div>
+
+    <p class="foot">
+      <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a>
+    </p>
+  </main>
+
+  <script src="paypal-config.js"></script>
+  <script>
+    (function () {
+      var cfg = window.PDFSTUDIO_PAYPAL || {};
+      var key = cfg.storageKey || 'pdfstudio_web_paid_v1';
+      var appPath = cfg.appPath || '/PDFStudio/app/';
+      var msg = document.getElementById('msg');
+
+      function show(type, text) {
+        msg.className = 'msg ' + type;
+        msg.textContent = text;
+      }
+
+      function grantAccess() {
+        try { localStorage.setItem(key, '1'); } catch (e) {}
+        show('ok', 'Access unlocked. Opening PDF Studio…');
+        setTimeout(function () { location.href = appPath; }, 500);
+      }
+
+      try {
+        if (localStorage.getItem(key) === '1') { location.replace(appPath); return; }
+      } catch (e) {}
+
+      document.getElementById('price').textContent = cfg.priceLabel || '';
+      var me = document.getElementById('paypalMe');
+      if (cfg.paypalMeUrl) {
+        me.href = cfg.paypalMeUrl;
+        me.textContent = 'Pay ' + (cfg.priceLabel || '') + ' with PayPal';
+      }
+
+      document.getElementById('unlockBtn').addEventListener('click', function () {
+        var entered = (document.getElementById('code').value || '').trim().toUpperCase();
+        if (!entered) { show('error', 'Enter the unlock code from our email.'); return; }
+        var codes = (cfg.unlockCodes || []).map(function (c) { return String(c).toUpperCase(); });
+        if (codes.indexOf(entered) === -1) {
+          show('error', 'That code is not valid. Check it, or email ' + (cfg.contactEmail || 'zub165@yahoo.com') + '.');
+          return;
+        }
+        grantAccess();
+      });
+
+      document.getElementById('adminBtn').addEventListener('click', async function () {
+        var email = (document.getElementById('adminEmail').value || '').trim();
+        var password = document.getElementById('adminPassword').value || '';
+        if (!email || !password) { show('error', 'Enter admin email and password.'); return; }
+        show('ok', 'Checking admin credentials…');
+        try {
+          var res = await fetch(cfg.adminLoginUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: password }),
+          });
+          if (!res.ok) { show('error', 'Admin sign-in failed. Check email and password.'); return; }
+          grantAccess();
+        } catch (e) {
+          show('error', 'Could not reach the admin server. Check your connection.');
+        }
+      });
+
+      document.getElementById('code').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') document.getElementById('unlockBtn').click();
+      });
+      document.getElementById('adminPassword').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') document.getElementById('adminBtn').click();
+      });
+
+      if (cfg.clientId) {
+        var s = document.createElement('script');
+        s.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(cfg.clientId) +
+          '&currency=' + encodeURIComponent(cfg.currency || 'USD');
+        s.onload = function () {
+          if (!window.paypal) return;
+          paypal.Buttons({
+            createOrder: function (_d, actions) {
+              return actions.order.create({
+                purchase_units: [{
+                  description: cfg.appName || 'PDF Studio Web',
+                  amount: { currency_code: cfg.currency || 'USD', value: cfg.amount || '4.99' },
+                }],
+              });
+            },
+            onApprove: function (_d, actions) {
+              return actions.order.capture().then(grantAccess);
+            },
+            onError: function () { show('error', 'PayPal checkout failed. Use the PayPal.Me button instead.'); },
+          }).render('#paypal-buttons');
+        };
+        document.body.appendChild(s);
+      }
+    })();
+  </script>
+</body>
+</html>
